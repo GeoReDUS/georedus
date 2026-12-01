@@ -12,6 +12,7 @@ import {
   mdiEarth,
   mdiMap,
   mdiBus,
+  mdiVote,
   mdiHandHeart,
 } from '@mdi/js'
 
@@ -124,6 +125,9 @@ const GOOGLE_HEXAGONS =
 const GOOGLE_GTFS =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=1180227662&single=true&output=csv'
 
+const GOOGLE_ELEICOES =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=21480085&single=true&output=csv'
+
 const GOOGLE_ASSISTENCIA_SOCIAL = 
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=1451426072&single=true&output=csv'
 
@@ -170,6 +174,7 @@ const GOOGLE_SHEETS_VIEW_SPECS = {
     GOOGLE_INFRA_SERVICOS,
     GOOGLE_HEXAGONS,
     GOOGLE_GTFS,
+    GOOGLE_ELEICOES,
     GOOGLE_ASSISTENCIA_SOCIAL,
     [
       hand({
@@ -206,6 +211,7 @@ const CATEGORY_ICONS = {
   mobilidade: <Icon path={mdiBus} />,
   'emergencias-climaticas': <Icon path={mdiEarth} />,
   'divisoes-territoriais': <Icon path={mdiMap} />,
+  eleicoes: <Icon path={mdiVote} />,
   'assistencia-social': <Icon path={mdiHandHeart} />,
   maceio: (
     <img
