@@ -57,6 +57,16 @@ Acesse o storybook em: http://localhost:6006
 
 Explore a biblioteca através dos arquivos: `packages/georedus-ui/src/[componente]/*.stories.jsx`
 
+### Deploy do Storybook (GitHub Pages)
+
+```bash
+yarn deploy-storybook
+```
+
+O Storybook é publicado na branch `gh-pages` e servido em `https://georedus.github.io/georedus/`. Os componentes referenciam assets com caminhos absolutos como `/georedus/assets/parcerias.png`, que são os corretos em produção (redus.org.br) e no `yarn dev`. No GitHub Pages, porém, esse caminho aponta para a **raiz** do build (`/assets/parcerias.png`).
+
+Por isso o `staticDirs` em `packages/georedus-ui/.storybook/main.js` copia `public/georedus/` também para a raiz do build. **Não é necessário trocar os caminhos para `/georedus/georedus/...` antes do deploy.**
+
 ### Aplicação para o pacote `react-maplibre-util`:
 
 Insira as configuraçoes de ambiente no arquivo `.env` dentro do diretório `react-maplibre-util`. Solicite as variáveis de ambiente para alguém da equipe de tecnologia:
