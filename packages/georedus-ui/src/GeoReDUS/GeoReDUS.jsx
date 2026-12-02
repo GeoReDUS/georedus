@@ -62,6 +62,7 @@ import { getSurroundingTilesBbox, resolveInitialMunicipioId } from './util'
 import { DialogsProvider, useDialogs } from '../DialogSystem'
 import { InputProvider } from '../InputSystem'
 import { useViews } from '../viewSpecs/useViews'
+import { FlowmapOverlay } from './FlowmapOverlay'
 
 import { overture_places_poc } from '../viewSpecs/development/overture_places_poc'
 
@@ -836,6 +837,12 @@ function GeoReDUSInner({
           children: (
             <>
               <DynamicImages onGenerateImage={MAP_SVG_IMAGE_GENERATOR} />
+
+              <FlowmapOverlay
+                views={views}
+                municipioId={municipioId}
+                viewConfDispatch={viewConfDispatch}
+              />
 
               <AttributionControl position="bottom-right" compact={false} />
 
