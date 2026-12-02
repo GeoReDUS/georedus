@@ -75,6 +75,8 @@ function _center(nodes) {
 // of the nodes of the level immediately below (municipios for the first
 // level).
 //
+export const coordsKey = ([lon, lat]) => `${lon},${lat}`
+
 const _leavesKey = (leafIds) => [...leafIds].sort().join(',')
 
 export function buildClusterLevels(rows, weightById, clusterZooms) {
@@ -87,6 +89,19 @@ export function buildClusterLevels(rows, weightById, clusterZooms) {
   // região imediata), the finer level's name is kept.
   //
   const clusterNameByLeaves = new Map()
+
+  //
+  // Node graph across levels, used to find which node on screen stands for a
+  // selected location (the location itself, a cluster containing it, or the
+  // locations inside a selected cluster)
+  //
+  const coordsById = new Map()
+  const parentById = new Map()
+  const childrenById = new Map()
+
+  for (const row of rows) {
+    coordsById.set(row.id, [row.lon, row.lat])
+  }
 
   let lowerNodes = rows.map((row) => ({
     id: row.id,
@@ -126,6 +141,17 @@ export function buildClusterLevels(rows, weightById, clusterZooms) {
 
     const nodes = [...groups.values()].map((group) => {
       const leaves = group.members.flatMap((m) => m.leaves)
+      const center = _center(group.members)
+
+      coordsById.set(group.id, [center.lon, center.lat])
+      childrenById.set(
+        group.id,
+        group.members.map((m) => m.id),
+      )
+      for (const member of group.members) {
+        parentById.set(member.id, group.id)
+      }
+
       const name = level.name(group.row)
       const key = _leavesKey(leaves)
 
@@ -140,7 +166,7 @@ export function buildClusterLevels(rows, weightById, clusterZooms) {
         children: group.members.map((m) => m.id),
         leaves,
         name,
-        ..._center(group.members),
+        ...center,
       }
     })
 
@@ -163,7 +189,54 @@ export function buildClusterLevels(rows, weightById, clusterZooms) {
     clusterNameByLeaves.get(_leavesKey(leafIds)) ||
     `${leafIds.length} municípios`
 
-  return { clusterLevels: levels, getClusterName }
+  //
+  // Coordinates ("lon,lat") of every node related to the selected ids: the
+  // nodes themselves, the clusters containing them and the nodes inside them.
+  // Whatever the clustering level on screen, the selection is drawn on the
+  // circles found at these coordinates.
+  //
+  const getSelectionCoordKeys = (ids) => {
+    const keys = new Set()
+    const addKey = (id) => {
+      const coords = coordsById.get(id)
+      if (coords) {
+        keys.add(coordsKey(coords))
+      }
+    }
+
+    for (const id of ids || []) {
+      for (let node = id; node; node = parentById.get(node)) {
+        addKey(node)
+      }
+
+      const stack = [...(childrenById.get(id) || [])]
+      while (stack.length) {
+        const node = stack.pop()
+        addKey(node)
+        stack.push(...(childrenById.get(node) || []))
+      }
+    }
+
+    return keys
+  }
+
+  //
+  // Node ids at a given "lon,lat" (a single-member cluster shares its
+  // member's position, so there may be more than one)
+  //
+  const idsByCoordsKey = new Map()
+  for (const [id, coords] of coordsById) {
+    const key = coordsKey(coords)
+    idsByCoordsKey.set(key, [...(idsByCoordsKey.get(key) || []), id])
+  }
+  const getIdsAtCoords = (key) => idsByCoordsKey.get(key) || []
+
+  return {
+    clusterLevels: levels,
+    getClusterName,
+    getSelectionCoordKeys,
+    getIdsAtCoords,
+  }
 }
 
 async function _load({ flowsUrl, locationsUrl, clusterZooms }) {
@@ -175,20 +248,31 @@ async function _load({ flowsUrl, locationsUrl, clusterZooms }) {
   ])
 
   //
-  // Flows CSV columns: o (origin id), d (destination id), v (magnitude)
+  // Flows CSV columns: o (origin id), d (destination id), v (magnitude).
+  // Pairs with o === d are the location's internal flow (people who live and
+  // work/study in it): flowmap.gl counts them in the location totals (circle
+  // sizes and tooltip) and does not draw them as lines.
   //
   const flows = csvParse(flowsText, (row) => ({
     o: row.o,
     d: row.d,
     v: +row.v,
-  })).filter((flow) => flow.v > 0 && flow.o !== flow.d)
+  })).filter((flow) => flow.v > 0)
 
   const rows = locationRows
     .filter((row) => Number.isFinite(row.lat) && Number.isFinite(row.lon))
     .map((row) => ({ ...row, id: String(row.id) }))
 
+  //
+  // Cluster centers are weighted by flows crossing municipal borders only, so
+  // they stay where the exchanges happen
+  //
   const weightById = new Map()
   for (const flow of flows) {
+    if (flow.o === flow.d) {
+      continue
+    }
+
     weightById.set(flow.o, (weightById.get(flow.o) || 0) + flow.v)
     weightById.set(flow.d, (weightById.get(flow.d) || 0) + flow.v)
   }
@@ -200,15 +284,18 @@ async function _load({ flowsUrl, locationsUrl, clusterZooms }) {
     lon: row.lon,
   }))
 
-  const { clusterLevels, getClusterName } = buildClusterLevels(
-    rows,
-    weightById,
-    clusterZooms,
-  )
+  const {
+    clusterLevels,
+    getClusterName,
+    getSelectionCoordKeys,
+    getIdsAtCoords,
+  } = buildClusterLevels(rows, weightById, clusterZooms)
 
   return {
     data: { locations, flows, clusterLevels },
     getClusterName,
+    getSelectionCoordKeys,
+    getIdsAtCoords,
   }
 }
 

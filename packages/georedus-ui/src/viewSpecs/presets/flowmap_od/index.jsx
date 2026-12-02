@@ -18,6 +18,10 @@ import { loadFlowmapData, DEFAULT_CLUSTER_ZOOMS } from './data'
 //   style          flowmap.gl options (see FLOWMAP_STYLE_KEYS) plus
 //                  clusterZooms: { uf, rgint, rgi, municipio }
 //
+// By default only flows with both ends on screen are drawn
+// (flowEndpointsInViewportMode: 'both'), so zooming into a region shows the
+// flows among its visible locations; conf.data.pontas switches to 'any'.
+//
 const FLOWMAP_STYLE_KEYS = [
   'colorScheme',
   'darkMode',
@@ -29,6 +33,7 @@ const FLOWMAP_STYLE_KEYS = [
   'locationLabelsEnabled',
   'adaptiveScalesEnabled',
   'maxTopFlowsDisplayNum',
+  'flowEndpointsInViewportMode',
   'flowLineThicknessScale',
   'flowLinesRenderingMode',
   'highlightColor',
@@ -39,10 +44,15 @@ const DEFAULT_FLOWMAP_STYLE = {
   colorScheme: 'Teal',
   darkMode: false,
   fadeEnabled: true,
-  fadeAmount: 50,
+  //
+  // In light mode the fade lightens the smallest flows by up to
+  // 2 * fadeAmount %: 50 turns them white
+  //
+  fadeAmount: 20,
   locationTotalsEnabled: true,
   adaptiveScalesEnabled: true,
-  maxTopFlowsDisplayNum: 3000,
+  maxTopFlowsDisplayNum: 300,
+  flowEndpointsInViewportMode: 'both',
   clusteringEnabled: true,
   highlightColor: 'orange',
 }
@@ -79,6 +89,28 @@ function _confSchema() {
         ],
         notify: 'download',
       },
+      tamanho: {
+        label: 'Tamanho das localidades',
+        type: 'select',
+        clearable: false,
+        defaultValue: 'total',
+        options: [
+          { value: 'total', label: 'Chegadas + saídas (sem fluxos internos)' },
+          { value: 'flowmap', label: 'Chegadas + saídas + fluxos internos' },
+        ],
+        notify: 'download',
+      },
+      pontas: {
+        label: 'Fluxos considerados',
+        type: 'select',
+        clearable: false,
+        defaultValue: 'both',
+        options: [
+          { value: 'both', label: 'Origem e destino na tela' },
+          { value: 'any', label: 'Origem ou destino na tela' },
+        ],
+        notify: 'download',
+      },
     },
   }
 }
@@ -105,7 +137,7 @@ function _legends(label) {
         {
           id: 'localidade',
           label:
-            'Localidade ou grupo (tamanho: total de saídas e chegadas, incluindo fluxos internos)',
+            'Localidade ou grupo (tamanho: ver "Tamanho das localidades")',
           box: {
             style: {
               width: 14,
@@ -132,7 +164,10 @@ export function flowmap_od(
   const urlContext = { METADATA_API_ENDPOINT: context.METADATA_API_ENDPOINT }
   const flowsUrl = interpolate(flows_url, urlContext)
   const locationsUrl = interpolate(locations_url, urlContext)
-  const clusterZooms = { ...DEFAULT_CLUSTER_ZOOMS, ...(style.clusterZooms || {}) }
+  const clusterZooms = {
+    ...DEFAULT_CLUSTER_ZOOMS,
+    ...(style.clusterZooms || {}),
+  }
 
   const flowmapStyle = {
     ...DEFAULT_FLOWMAP_STYLE,
@@ -150,18 +185,25 @@ export function flowmap_od(
     ]),
     confSchema: _confSchema(),
     metadata: resolveAsync.fn(async () => {
-      const { data, getClusterName } = await loadFlowmapData({
-        flowsUrl,
-        locationsUrl,
-        clusterZooms,
-      })
+      const { data, getClusterName, getSelectionCoordKeys, getIdsAtCoords } =
+        await loadFlowmapData({
+          flowsUrl,
+          locationsUrl,
+          clusterZooms,
+        })
 
       //
       // Literal: the data holds hundreds of thousands of flows, which must
       // not be traversed by the expression resolver
       //
       return {
-        flowmap: resolve.literal({ data, getClusterName, style: flowmapStyle }),
+        flowmap: resolve.literal({
+          data,
+          getClusterName,
+          getSelectionCoordKeys,
+          getIdsAtCoords,
+          style: flowmapStyle,
+        }),
       }
     }),
     sources: {},
