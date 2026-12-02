@@ -47,6 +47,16 @@
     "type-fest": "^5.8.0"
   },
   "dependencies": {
+    "@deck.gl/core": "9.4.2",
+    "@deck.gl/extensions": "9.4.2",
+    "@deck.gl/layers": "9.4.2",
+    "@deck.gl/maplibre": "9.4.2",
+    "@flowmap.gl/data": "9.5.0",
+    "@flowmap.gl/layers": "9.5.0",
+    "@loaders.gl/core": "4.5.5",
+    "@luma.gl/core": "9.4.2",
+    "@luma.gl/engine": "9.4.2",
+    "@luma.gl/shadertools": "9.4.2",
     "@mapbox/tilebelt": "2.0.0",
     "@mdi/js": "^7.4.47",
     "@mdi/react": "^1.6.1",
