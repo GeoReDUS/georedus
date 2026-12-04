@@ -48,7 +48,7 @@ const LOCATIONS_URL =
 
 const flowsUrl = (motivo) =>
   '${METADATA_API_ENDPOINT}/cem_censo_2022_amostra_fluxo_mun_mun' +
-  `?motivo=eq.${motivo}&select=o:origem,d:destino,v:fluxo`
+  `?motivo=eq.${motivo}&select=o:cd_mun_orig,d:cd_mun_dest,v:cn22_ams11_des_flux_1`
 
 const VIEW_SPECS = {
   all: [

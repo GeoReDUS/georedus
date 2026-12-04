@@ -19,7 +19,7 @@ export { customGeoJson_sources }
 const AREA_FEATURE_TYPES = ['Polygon', 'MultiPolygon']
 
 export function isMedianVariable(variableId = '') {
-  return variableId.includes('mediana')
+  return /_mdn_1$/.test(variableId)
 }
 
 //

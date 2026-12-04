@@ -1,13 +1,13 @@
 //
-// Number format by variable id prefix: proportions (0 to 1) as percent,
-// income in reais, everything else (means, counts) with up to 1 decimal.
+// Number format by variable id (cn22 naming): proportions (_2, 0 to 1) as
+// percent, income (block ams10) in reais, everything else (means, counts) with up to 1 decimal.
 //
 export function numberFormat(variableId = '') {
-  if (/^(pct_|taxa_)/.test(variableId)) {
+  if (/_2$/.test(variableId)) {
     return { style: 'percent', maximumFractionDigits: 1 }
   }
 
-  if (variableId.startsWith('renda_')) {
+  if (variableId.startsWith('cn22_ams10_')) {
     return { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }
   }
 
