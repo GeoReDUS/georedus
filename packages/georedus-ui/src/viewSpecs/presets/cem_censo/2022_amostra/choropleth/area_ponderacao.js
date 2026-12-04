@@ -5,6 +5,8 @@ import { vtx } from '../../../../../vtxProtocol'
 import { Z_OVERLAY_BASE_1000 } from '../../../../zIndexes'
 import { _censoColorScheme } from '../../2022/choropleth/intramun/metadata/util'
 import { INSUFFICIENT_DATA_COLOR } from '../../2022/choropleth/constants'
+import { BUILDINGS_MIN_ZOOM } from './buildings'
+import { customGeoJSON_metadata } from './customGeoJson'
 import { numberFormat, formatValue } from '../format'
 
 //
@@ -34,10 +36,15 @@ function _parseSrc(src) {
   return src && typeof src === 'object' ? src : null
 }
 
-export function area_ponderacao_metadata({ GLOBAL_CONTEXT, PARSED_SCHEMA }) {
+export function area_ponderacao_metadata(opts) {
+  const { GLOBAL_CONTEXT, PARSED_SCHEMA } = opts
   const { METADATA_API_ENDPOINT } = GLOBAL_CONTEXT
 
   return resolveAsync.fn(async (context) => {
+    if (context.view?.conf?.data?.customSpatialAggregationUnit) {
+      return await customGeoJSON_metadata(opts, context)
+    }
+
     const municipioId = context.app.municipioId
     const ufId = municipioId.slice(0, 2)
 
@@ -96,6 +103,10 @@ export function area_ponderacao_sources({ GLOBAL_CONTEXT, PARSED_SCHEMA }) {
       type: 'vector',
       attribution: PARSED_SCHEMA.sourceLabel,
       minzoom: 8,
+      //
+      // Overzoom above the buildings zoom, as the setor source of cem_censo_2022
+      //
+      maxzoom: BUILDINGS_MIN_ZOOM,
       promoteId: 'id',
       tiles: [
         [
@@ -247,6 +258,10 @@ export function area_ponderacao_layers(opts) {
 
   return {
     [`${AREA_PONDERACAO_SOURCE_ID}_fill`]: {
+      hidden: [
+        '$not',
+        ['$empty', ['$get', 'view.metadata.customGeoJSON.AREAS_GEOJSON']],
+      ],
       interactive: true,
       source: AREA_PONDERACAO_SOURCE_ID,
       'source-layer': AREA_PONDERACAO_SOURCE_ID,
@@ -256,11 +271,20 @@ export function area_ponderacao_layers(opts) {
       filter: _filter,
       paint: {
         'fill-color': _fillColor,
+        //
+        // Low opacity from the buildings zoom on, so that buildings show up
+        //
         'fill-opacity': [
-          'case',
-          ['boolean', ['feature-state', 'hover'], false],
-          1,
-          ['$get', 'view.conf.style.layerOpacity'],
+          'step',
+          ['zoom'],
+          [
+            'case',
+            ['boolean', ['feature-state', 'hover'], false],
+            1,
+            ['$get', 'view.conf.style.layerOpacity'],
+          ],
+          BUILDINGS_MIN_ZOOM,
+          ['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0.1],
         ],
         'fill-outline-color': 'transparent',
       },
@@ -268,6 +292,10 @@ export function area_ponderacao_layers(opts) {
 
     [`${AREA_PONDERACAO_SOURCE_ID}_bounds`]: {
       zIndex: Z_OVERLAY_BASE_1000,
+      hidden: [
+        '$not',
+        ['$empty', ['$get', 'view.metadata.customGeoJSON.AREAS_GEOJSON']],
+      ],
       interactive: true,
       type: 'line',
       source: AREA_PONDERACAO_SOURCE_ID,
@@ -284,10 +312,11 @@ export function area_ponderacao_layers(opts) {
         // As in the setor layer of cem_censo_2022: border only on hover
         //
         'line-width': [
-          'case',
-          ['boolean', ['feature-state', 'hover'], false],
-          2,
-          0,
+          'step',
+          ['zoom'],
+          ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0],
+          BUILDINGS_MIN_ZOOM,
+          ['case', ['boolean', ['feature-state', 'hover'], false], 4, 0],
         ],
         'line-opacity': [
           'case',

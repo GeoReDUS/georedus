@@ -1,10 +1,11 @@
-import { pick } from 'lodash'
+import { resolve } from '@orioro/resolve'
 import { VIEW_TYPE_SURFACE_CHOROPLETH } from '../../../constants'
 
 import { confSchema } from '../2010_2022/confSchema'
 import { parseSchema } from './parseSchema'
 import { download } from './download'
 import { choropleth } from './choropleth'
+import { isMedianVariable } from './choropleth/customGeoJson'
 
 //
 // cem_censo_2022_amostra: Censo 2022 sample indicators by área de ponderação
@@ -38,10 +39,27 @@ export function cem_censo_2022_amostra(viewSpec, allViewSpecs, context) {
 
     confSchema: {
       ...CONF_SCHEMA,
-      //
-      // No custom geometry upload: the sample is published by AP only
-      //
-      data: pick(CONF_SCHEMA.data, ['variableId']),
+      data: {
+        variableId: CONF_SCHEMA.data.variableId,
+        //
+        // Custom geometry: polygons only (no points/buffer, no dissolve), and
+        // not for medians, which cannot be averaged over APs
+        //
+        customSpatialAggregationUnit: {
+          ...CONF_SCHEMA.data.customSpatialAggregationUnit,
+          helperText:
+            'Carregue um arquivo com polígonos para ver a média das áreas de' +
+            ' ponderação em cada um, ponderada pela área de interseção.' +
+            ' Indisponível para medianas. Formatos: GeoPackage (.gpkg),' +
+            ' KML (.kml), GML (.gml), GeoJSON (.json/.geojson), ESRI Shapefile' +
+            ' (arquivos .shp, .shx, .dbf etc. num único .zip).',
+          inactive: resolve.literal(
+            resolve.fn((context) =>
+              isMedianVariable(context.value?.variableId),
+            ),
+          ),
+        },
+      },
     },
 
     metadata: {
