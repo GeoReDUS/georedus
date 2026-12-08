@@ -6275,6 +6275,7 @@ __metadata:
     rehype-katex: "npm:^7.0.1"
     remark-math: "npm:^6.0.0"
     rollup: "npm:^4.13.0"
+    simple-statistics: "npm:^7.8.7"
     storybook: "npm:^8.0.0"
     styled-components: "npm:^6.1.8"
     tslib: "npm:^2.8.1"
