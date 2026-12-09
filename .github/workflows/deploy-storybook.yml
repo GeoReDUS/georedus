@@ -1,0 +1,59 @@
+name: Deploy Storybook
+
+# Publica o Storybook em https://georedus.github.io/georedus/ (branch gh-pages)
+# a cada push na branch staging. O site inteiro é substituído pelo build de
+# staging: para publicar uma feature, faça merge dela em staging.
+
+on:
+  push:
+    branches: [staging]
+
+concurrency:
+  group: deploy-storybook
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          package-manager-cache: false
+
+      - run: corepack enable
+
+      - run: yarn install --immutable
+
+      # O .env não é versionado: o conteúdo de .env.prod fica no secret
+      # STORYBOOK_ENV_PROD (gh secret set STORYBOOK_ENV_PROD < packages/georedus-ui/.env.prod)
+      - name: Escrever .env de produção
+        env:
+          STORYBOOK_ENV_PROD: ${{ secrets.STORYBOOK_ENV_PROD }}
+        run: |
+          test -n "$STORYBOOK_ENV_PROD" || { echo "secret STORYBOOK_ENV_PROD vazio"; exit 1; }
+          printf '%s\n' "$STORYBOOK_ENV_PROD" > packages/georedus-ui/.env
+
+      - name: Compilar pacotes do workspace
+        run: yarn workspaces foreach --all --topological-dev --include '@orioro/*' run build
+
+      - name: Compilar Storybook
+        run: yarn workspace @redus/georedus-ui build-storybook
+
+      - name: Conferir que o build não aponta para localhost
+        run: |
+          if grep -rIl 'localhost:[0-9]' packages/georedus-ui/storybook-static --include='*.js' | head -1 | grep -q .; then
+            echo "build contém endpoints localhost"; exit 1
+          fi
+
+      - uses: peaceiris/actions-gh-pages@v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: packages/georedus-ui/storybook-static
+          commit_message: "deploy: ${{ github.sha }}"
