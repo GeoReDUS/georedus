@@ -59,9 +59,17 @@ Explore a biblioteca através dos arquivos: `packages/georedus-ui/src/[component
 
 ### Deploy do Storybook (GitHub Pages)
 
+O deploy é feito pelo GitHub Actions (`.github/workflows/deploy-storybook.yml`) a cada push na branch `staging`. Cada deploy substitui o site inteiro, então `staging` reúne tudo o que deve estar no ar:
+
 ```bash
-yarn deploy-storybook
+git switch staging
+git merge <sua-feature>   # merge, não rebase
+git push origin staging   # publica em ~3–5 min
 ```
+
+- Não rode `yarn deploy-storybook` localmente: ele publicaria só a sua branch e tiraria do ar as features dos outros.
+- Quando uma feature entrar na `next`, faça merge de `next` em `staging`.
+- O `.env` de produção vem do secret `STORYBOOK_ENV_PROD` do repositório (conteúdo de `packages/georedus-ui/.env.prod`).
 
 O Storybook é publicado na branch `gh-pages` e servido em `https://georedus.github.io/georedus/`. Os componentes referenciam assets com caminhos absolutos como `/georedus/assets/parcerias.png`, que são os corretos em produção (redus.org.br) e no `yarn dev`. No GitHub Pages, porém, esse caminho aponta para a **raiz** do build (`/assets/parcerias.png`).
 
