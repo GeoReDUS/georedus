@@ -125,6 +125,9 @@ const GOOGLE_HEXAGONS =
 const GOOGLE_GTFS =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=1180227662&single=true&output=csv'
 
+const GOOGLE_CEM_CENSO_2022_AMOSTRA =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=440029897&single=true&output=csv'
+
 const GOOGLE_ELEICOES =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ7R3I_EjXhXkNK5OE4qUG_uiSg9qZrPIzzVPtj0fNA4EympIWzQA4KkFt6TNwp6RYH7ZgaJrDJ4z6J/pub?gid=21480085&single=true&output=csv'
 
@@ -174,6 +177,7 @@ const GOOGLE_SHEETS_VIEW_SPECS = {
     GOOGLE_INFRA_SERVICOS,
     GOOGLE_HEXAGONS,
     GOOGLE_GTFS,
+    GOOGLE_CEM_CENSO_2022_AMOSTRA,
     GOOGLE_ELEICOES,
     GOOGLE_ASSISTENCIA_SOCIAL,
     [
