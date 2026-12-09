@@ -57,6 +57,28 @@ Acesse o storybook em: http://localhost:6006
 
 Explore a biblioteca através dos arquivos: `packages/georedus-ui/src/[componente]/*.stories.jsx`
 
+### Deploy do Storybook (GitHub Pages)
+
+O ambiente de testes (`https://georedus.github.io/georedus/`) é publicado pelo GitHub Actions (`.github/workflows/deploy-storybook.yml`) a cada merge na branch `staging`. Cada deploy substitui o site inteiro, por isso `staging` reúne tudo o que deve estar no ar, de todas as pessoas.
+
+**Para publicar uma feature:**
+
+1. Abra um PR da sua branch para `staging` (`gh pr create --base staging`).
+2. Faça o merge você mesmo (não é preciso aprovação; `staging` só aceita mudanças por PR).
+3. Em ~3–5 min o site é atualizado. Acompanhe na aba Actions.
+
+**Regras e casos comuns:**
+
+- Não rode `yarn deploy-storybook` localmente: ele publicaria só a sua branch e tiraria do ar as features dos outros. Também não é preciso trocar o `.env` nem caminhos.
+- Mais commits na mesma branch depois do merge: abra um PR novo da mesma branch para `staging`; ele traz só os commits novos.
+- Para tirar algo do ar: botão **Revert** no PR já mesclado (gera um PR de reversão; ao mesclá-lo, o site é republicado). Para mesclar a mesma feature de novo depois, reverta o revert.
+- Quando uma feature entrar na `next`, faça merge de `next` em `staging`. Se `staging` ficar muito poluída, recrie-a a partir de `next` + as features ainda em teste, combinando com o time.
+- O `.env` usado no build vem do secret `STORYBOOK_ENV_PROD` do repositório (conteúdo de `packages/georedus-ui/.env.prod`). Para atualizá-lo: `gh secret set STORYBOOK_ENV_PROD -R GeoReDUS/georedus < packages/georedus-ui/.env.prod`.
+
+**Assets no GitHub Pages:** o Storybook é servido em `https://georedus.github.io/georedus/`. Os componentes referenciam assets com caminhos absolutos como `/georedus/assets/parcerias.png`, que são os corretos em produção (redus.org.br) e no `yarn dev`. No GitHub Pages, porém, esse caminho aponta para a **raiz** do build (`/assets/parcerias.png`).
+
+Por isso o `staticDirs` em `packages/georedus-ui/.storybook/main.js` copia `public/georedus/` também para a raiz do build. **Não é necessário trocar os caminhos para `/georedus/georedus/...` antes do deploy.**
+
 ### Aplicação para o pacote `react-maplibre-util`:
 
 Insira as configuraçoes de ambiente no arquivo `.env` dentro do diretório `react-maplibre-util`. Solicite as variáveis de ambiente para alguém da equipe de tecnologia:
