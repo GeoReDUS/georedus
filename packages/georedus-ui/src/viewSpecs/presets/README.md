@@ -181,7 +181,7 @@ Pontos cuja feature não possua valor correspondente em `categoryKey` são rende
 
 ## `vector_point_continuous`
 
-Renderiza pontos cujo **raio** varia proporcionalmente a um valor numérico (símbolos proporcionais). A cor é fixa.
+Renderiza pontos cujo **raio** varia de acordo com um valor numérico. A cor é fixa. O raio pode variar de forma contínua (símbolos proporcionais, padrão) ou por classes (`radius.classificationMethod`).
 
 **`style`**:
 
@@ -197,15 +197,21 @@ objeto `radius`:
 |---|---|---|---|
 | `valueKey` | `string` | **sim** (se `radius` definido) | Nome da propriedade da feature usada para calcular o raio. |
 | `values` | `string \| number[] \| { value: number }[]` | **sim** (se `radius` definido) | URL (retornando JSON) ou array com os valores usados para calcular a escala min/max do raio. |
-| `numberFormat` | `any` | não | Formato numérico usado na legenda. |
-<!-- | `classificationMethod` | objeto | não | Método de distribuição de valores a ser usado | -->
+| `numberFormat` | `any` | não | Formato numérico usado na legenda. Default: `['pt-BR', { maximumFractionDigits: 0 }]`. |
+| `classificationMethod` | `'naturalBreaks' \| 'quantile' \| 'equalIntervals' \| { type: 'naturalBreaks' \| 'quantile' \| 'equalIntervals', k?: number } \| { type: 'custom', breaks: number[], labels?: string[] }` | não | Agrupa os valores em classes, cada uma com um tamanho de círculo (de 6px a 25px de raio, metade abaixo do zoom 12). `k` é o número de classes (default `5`). **Se omitido, o raio varia de forma contínua (linear).** Em `custom`, `breaks` são os limites inferiores das classes a partir da segunda (valores `>=` ao break entram na classe) e `labels` (opcional) substitui os textos da legenda, um por classe, da menor para a maior. |
 <!-- | `legend.format` | objeto | não | Formatação adicional da legenda de símbolo proporcional. | -->
 
 Pontos cuja feature não possua valor numérico em `radius.valueKey` são renderizados em cinza claro (`#CCCCCC`), sinalizando "sem dados".
 
+Com `classificationMethod`, a legenda de símbolo proporcional é substituída por uma legenda por classes (um círculo por classe).
+
 **Controles editáveis (`confSchema`)**
 
-Este preset não expõe `confSchema` no momento.
+Disponível apenas quando `radius.valueKey` está definido.
+
+| Campo | Controle | Default | Descrição |
+|---|---|---|---|
+| `classificationMethodType` | select (`'Contínuo'` / `'Quebras naturais'` / `'Quantis'` / `'Intervalos iguais'`, e `'Personalizado'` se o spec usar `custom`) | `style.radius.classificationMethod.type` (ou `'continuous'`) | Sobrescreve o `type` de `classificationMethod`. `'continuous'` volta para o raio linear. |
 
 ```js
 {
@@ -224,6 +230,19 @@ Este preset não expõe `confSchema` no momento.
       numberFormat: ['pt-BR'],
     },
   },
+}
+```
+
+Com classes:
+
+```json
+{
+  "color": "schemeGeoReDUS.roxo",
+  "radius": {
+    "valueKey": "capacidade_ref",
+    "values": "${METADATA_API_ENDPOINT}/suas_malha_cras_2025?select=value:capacidade_ref",
+    "classificationMethod": { "type": "naturalBreaks", "k": 5 }
+  }
 }
 ```
 

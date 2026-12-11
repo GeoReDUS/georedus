@@ -1,19 +1,25 @@
+import { DEFAULT_CLASSIFICATION_K } from './consts'
+
+type ClassificationMethodType = 'naturalBreaks' | 'quantile' | 'equalIntervals'
+
+type ClassificationMethodInput =
+  | ClassificationMethodType
+  | { type: ClassificationMethodType; k?: number }
+  | { type: 'custom'; breaks: number[]; labels?: string[] }
+
 type ClassificationMethod =
-  | { type: 'naturalBreaks'; k: number }
-  | 'naturalBreaks'
-  | { type: 'quantile'; k: number }
-  | 'quantile'
-  | { type: 'custom'; breaks: number[] }
-// to be implemented:
-// | { type: 'continuous' }
-// | 'continuous'
+  | { type: ClassificationMethodType; k: number }
+  | { type: 'custom'; breaks: number[]; labels?: string[] }
 
 type ContinuousSpecBase = {
   valueKey: string
   values: string | number[] | { value: number }[]
   numberFormat?: any
+  //
+  // When omitted, radius varies linearly (proportional symbols)
+  //
+  classificationMethod?: ClassificationMethod
   // to be implemented:
-  // classificationMethod?: ClassificationMethod
   // legend?: {
   //   format: { [key: string]: any }
   // }
@@ -60,12 +66,69 @@ export type StyleSpec = {
   // }
 }
 
-export type StyleSpecInput = StyleSpec
+export type StyleSpecInput =
+  | string
+  | null
+  | undefined
+  | (Omit<StyleSpec, 'radius'> & {
+      radius?: Omit<ContinuousSpecBase, 'classificationMethod'> & {
+        classificationMethod?: ClassificationMethodInput
+      }
+    })
 
 export const DEFAULT_COLOR_SCHEME_ID = 'schemeOrRd'
 
+function _parseClassificationMethod(
+  input?: ClassificationMethodInput,
+): ClassificationMethod | undefined {
+  if (!input) {
+    return undefined
+  }
+
+  if (typeof input === 'string') {
+    return { type: input, k: DEFAULT_CLASSIFICATION_K }
+  }
+
+  if (input.type === 'custom') {
+    return input
+  }
+
+  return {
+    ...input,
+    k: typeof input.k === 'number' ? input.k : DEFAULT_CLASSIFICATION_K,
+  }
+}
+
 export function parseStyleSpec(styleInput: StyleSpecInput): StyleSpec {
+  if (!styleInput) {
+    return {}
+  }
+
+  if (typeof styleInput === 'string') {
+    //
+    // Invalid JSON in the spreadsheet cell reaches here as a string
+    // (strAutoCast silently falls back to the raw string)
+    //
+    if (styleInput.trim().startsWith('{')) {
+      console.error(
+        'vector_point_continuous: style is not valid JSON, ignoring it',
+        styleInput,
+      )
+      return {}
+    }
+
+    return { color: styleInput }
+  }
+
   return {
     ...styleInput,
+    radius: styleInput.radius
+      ? {
+          ...styleInput.radius,
+          classificationMethod: _parseClassificationMethod(
+            styleInput.radius.classificationMethod,
+          ),
+        }
+      : undefined,
   }
 }
